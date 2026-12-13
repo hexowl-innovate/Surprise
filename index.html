@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#65000f">
+<title>A Little Surprise</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin:0; width:100%; height:100%; overflow:hidden; }
+  body { background:#65000f; font-family: Georgia, "Times New Roman", serif; }
+  .screen {
+    position:fixed; inset:0; width:100%; height:100%;
+    opacity:0; visibility:hidden; transition:opacity 900ms ease, visibility 900ms;
+  }
+  .screen.active { opacity:1; visibility:visible; }
+  #opening { background:#65000f url("opening-screen.png") center center / 100% 100% no-repeat; overflow:hidden; }
+  .opening-video { position:absolute; inset:0; width:100%; height:100%; object-fit:fill; }
+  .heart-hit {
+    position:absolute; left:38%; top:46%; width:27%; height:9%;
+    border:0; padding:0; background:transparent; cursor:pointer;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .heart-hit:focus-visible { outline:2px solid #fff; outline-offset:4px; border-radius:50%; }
+  #letter {
+    background:#f0e2d1 url("letter_BG.jpeg") left center / cover no-repeat;
+    transform:translateY(100vh) scale(.88); transform-origin:center;
+    transition:opacity 800ms ease, transform 900ms cubic-bezier(.2,.75,.25,1), visibility 800ms;
+  }
+  #letter.active { animation:letter-jump 950ms cubic-bezier(.2,.8,.25,1) both; }
+  @keyframes letter-jump {
+    0% { transform:translateY(100vh) scale(.88); }
+    65% { transform:translateY(-3%) scale(1.02); }
+    82% { transform:translateY(1%) scale(.99); }
+    100% { transform:translateY(0) scale(1); }
+  }
+  .message {
+    position:absolute; left:19.8%; top:19.2%; width:58.8%; height:58.2%;
+    margin:0; background:transparent;
+    color:#49332a; font-family: Georgia, "Times New Roman", serif;
+    font-size:clamp(15px, 4.2vw, 23px); line-height:1.55;
+    text-align:left; padding:5px 3px; overflow:auto;
+    opacity:0; transform:translateY(8px);
+  }
+  #letter.active .message { animation:message-reveal 700ms ease 550ms both; }
+  @keyframes message-reveal {
+    to { opacity:1; transform:translateY(0); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .screen, #letter, .message { transition:none; animation:none; transform:none; opacity:1; }
+  }
+</style>
+</head>
+<body>
+  <main>
+    <section id="opening" class="screen active" aria-label="Opening screen">
+      <video class="opening-video" autoplay muted loop playsinline aria-hidden="true">
+        <source src="opening-animation.mp4" type="video/mp4">
+      </video>
+      <button class="heart-hit" id="openLetter" aria-label="Open the letter"></button>
+    </section>
+    <section id="letter" class="screen" aria-label="Your message" tabindex="-1">
+      <p class="message" id="message" aria-label="Hey Beautiful !"></p>
+    </section>
+  </main>
+<script>
+  const opening = document.getElementById('opening');
+  const letter = document.getElementById('letter');
+  const openingVideo = opening.querySelector('video');
+  const message = document.getElementById('message');
+  const fullMessage = message.getAttribute('aria-label');
+
+  const playOpeningVideo = () => {
+    if (document.visibilityState !== 'visible' || !opening.classList.contains('active')) return;
+    const playRequest = openingVideo.play();
+    if (playRequest) {
+      playRequest.catch(error => {
+        if (error.name === 'AbortError') return;
+        console.error('Could not play opening-animation.mp4. Run this page through a local web server and confirm the video is in the same folder.', error);
+      });
+    }
+  };
+  playOpeningVideo();
+  document.addEventListener('visibilitychange', playOpeningVideo);
+
+  document.getElementById('openLetter').addEventListener('click', () => {
+    opening.classList.remove('active');
+    letter.classList.add('active');
+    openingVideo.pause();
+    letter.focus({ preventScroll: true });
+
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      message.textContent = fullMessage;
+      return;
+    }
+
+    let index = 0;
+    const typeNextCharacter = () => {
+      message.textContent += fullMessage[index];
+      index += 1;
+      if (index < fullMessage.length) {
+        const delay = fullMessage[index - 1] === '!' ? 300 : 75;
+        window.setTimeout(typeNextCharacter, delay);
+      }
+    };
+    window.setTimeout(typeNextCharacter, 600);
+  });
+</script>
+</body>
+</html>
