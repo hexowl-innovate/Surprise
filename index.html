@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#65000f">
 <title>A Little Surprise</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
   * { box-sizing: border-box; }
   html, body { margin:0; width:100%; height:100%; overflow:hidden; }
@@ -35,13 +38,14 @@
     100% { transform:translateY(0) scale(1); }
   }
   .message {
-    position:absolute; left:19.8%; top:19.2%; width:58.8%; height:58.2%;
+    position:absolute; left:5%; top:calc(7.5% + 2.1em); width:90%; height:calc(85% - 2.1em);
     margin:0; background:transparent;
-    color:#49332a; font-family: Georgia, "Times New Roman", serif;
-    font-size:clamp(15px, 4.2vw, 23px); line-height:1.55;
-    text-align:left; padding:5px 3px; overflow:auto;
+    color:#49332a; font-family:"Dancing Script", cursive;
+    font-size:clamp(16.5px, min(5.25vw, 2.85vh), 30px); line-height:1.05;
+    text-align:left; white-space:pre-line; padding:5px 3px; overflow:hidden;
     opacity:0; transform:translateY(8px);
   }
+  .message-signoff { display:block; margin-top:1.05em; text-align:right; }
   #letter.active .message { animation:message-reveal 700ms ease 550ms both; }
   @keyframes message-reveal {
     to { opacity:1; transform:translateY(0); }
@@ -52,6 +56,9 @@
 </style>
 </head>
 <body>
+  <audio id="backgroundMusic" autoplay loop preload="auto">
+    <source src="Love_story-Piano.aac" type="audio/aac">
+  </audio>
   <main>
     <section id="opening" class="screen active" aria-label="Opening screen">
       <video class="opening-video" autoplay muted loop playsinline aria-hidden="true">
@@ -60,15 +67,36 @@
       <button class="heart-hit" id="openLetter" aria-label="Open the letter"></button>
     </section>
     <section id="letter" class="screen" aria-label="Your message" tabindex="-1">
-      <p class="message" id="message" aria-label="Hey Beautiful !"></p>
+      <p class="message" id="message" aria-label=
+      "Hey darling,
+It's a pretty small world. Our Love, our Dreams, our smiles, our apologies and every thing we've got. I Love it all with You. Your The Brightest Star in my Sky and i just can't wait until we build a home. Even when things get tough and the world feels mean, You can always run back to me🫂. Our Home will be of every thing we dreamed of 🧿✨ 
+One day, the screen between us fades and it's just you and me watching a cartoon together on our Couch 🤞🏼✨
+Let us live Completing each other and Grow old Together.
+I Love You ❤️
+
+Yours, 
+Oye✨"><span id="messageBody"></span><span class="message-signoff" id="messageSignoff"></span></p>
     </section>
   </main>
 <script>
   const opening = document.getElementById('opening');
   const letter = document.getElementById('letter');
   const openingVideo = opening.querySelector('video');
+  const openLetterButton = document.getElementById('openLetter');
+  const backgroundMusic = document.getElementById('backgroundMusic');
   const message = document.getElementById('message');
   const fullMessage = message.getAttribute('aria-label');
+  const signoffSeparator = fullMessage.lastIndexOf('\n\n');
+  const messageBodyText = fullMessage.slice(0, signoffSeparator);
+  const signoffText = fullMessage.slice(signoffSeparator + 2);
+  const typedMessage = messageBodyText + signoffText;
+  const messageBody = document.getElementById('messageBody');
+  const messageSignoff = document.getElementById('messageSignoff');
+
+  backgroundMusic.play().catch(error => {
+    if (error.name === 'NotAllowedError') return;
+    console.error('Could not play Love_story-Piano.aac. Confirm the audio file is in the same folder and run this page through a local web server.', error);
+  });
 
   const playOpeningVideo = () => {
     if (document.visibilityState !== 'visible' || !opening.classList.contains('active')) return;
@@ -83,23 +111,46 @@
   playOpeningVideo();
   document.addEventListener('visibilitychange', playOpeningVideo);
 
-  document.getElementById('openLetter').addEventListener('click', () => {
+  opening.addEventListener('click', event => {
+    if (event.target === openLetterButton || !openingVideo.muted) return;
+
+    openingVideo.muted = false;
+    const playRequest = openingVideo.play();
+    if (playRequest) {
+      playRequest.catch(error => {
+        if (error.name === 'AbortError') return;
+        console.error('Could not play opening-animation.mp4 audio after interaction.', error);
+      });
+    }
+  });
+
+  openLetterButton.addEventListener('click', () => {
+    const musicRequest = backgroundMusic.play();
+    if (musicRequest) {
+      musicRequest.catch(error => {
+        if (error.name === 'AbortError') return;
+        console.error('Could not play Love_story-Piano.aac. Confirm the audio file is in the same folder and run this page through a local web server.', error);
+      });
+    }
+
     opening.classList.remove('active');
     letter.classList.add('active');
     openingVideo.pause();
     letter.focus({ preventScroll: true });
 
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      message.textContent = fullMessage;
+      messageBody.textContent = messageBodyText;
+      messageSignoff.textContent = signoffText;
       return;
     }
 
     let index = 0;
     const typeNextCharacter = () => {
-      message.textContent += fullMessage[index];
+      const target = index < messageBodyText.length ? messageBody : messageSignoff;
+      target.textContent += typedMessage[index];
       index += 1;
-      if (index < fullMessage.length) {
-        const delay = fullMessage[index - 1] === '!' ? 300 : 75;
+      if (index < typedMessage.length) {
+        const delay = typedMessage[index - 1] === '!' ? 300 : 75;
         window.setTimeout(typeNextCharacter, delay);
       }
     };
